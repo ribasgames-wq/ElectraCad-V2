@@ -3,7 +3,11 @@ on:
   workflow_dispatch:
 jobs:
   mac:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,4 +31,6 @@ jobs:
           mkdir dmg && cp -R dist/ElectraCad.app dmg/ && ln -s /Applications dmg/Applications
           hdiutil create -volname ElectraCad -srcfolder dmg -ov -format UDZO ElectraCad.dmg
       - uses: actions/upload-artifact@v4
-        with: { name: ElectraCad-Mac, path: ElectraCad.dmg }
+        with:
+          name: ElectraCad-Mac-${{ matrix.os }}
+          path: ElectraCad.dmg
