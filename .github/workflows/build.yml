@@ -34,3 +34,42 @@ jobs:
         with:
           name: ElectraCad-Mac-${{ matrix.os }}
           path: ElectraCad.dmg
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja git
+      - name: Compilar LibreDWG (conversor de DWG)
+        continue-on-error: true
+        shell: msys2 {0}
+        run: |
+          git clone --depth 1 https://github.com/LibreDWG/libredwg.git
+          cmake -S libredwg -B lw -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DLIBREDWG_DISABLE_JSON=ON -DDISABLE_WERROR=ON -DENABLE_LTO=OFF -DCMAKE_EXE_LINKER_FLAGS="-static"
+          cmake --build lw --target dwg2dxf dxf2dwg
+          mkdir -p bin
+          cp "$(find lw -type f -name dwg2dxf.exe | head -1)" bin/
+          cp "$(find lw -type f -name dxf2dwg.exe | head -1)" bin/
+          cp libredwg/COPYING bin/LibreDWG-LICENSE.txt
+      - name: Gerar o programa
+        shell: pwsh
+        run: |
+          pip install -r requirements.txt
+          $opts = @('--noconfirm','--windowed','--name','ElectraCad','--icon','assets/ElectraCad.ico','--add-data','assets;assets')
+          if ((Test-Path bin/dwg2dxf.exe) -and (Test-Path bin/dxf2dwg.exe)) {
+            $opts += @('--add-binary','bin/dwg2dxf.exe;bin','--add-binary','bin/dxf2dwg.exe;bin','--add-data','bin/LibreDWG-LICENSE.txt;bin')
+          } else { Write-Host 'AVISO: sem conversor de DWG; so DXF funciona' }
+          pyinstaller @opts electracad.py
+      - name: Gerar o instalador
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ElectraCad.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElectraCad-Windows
+          path: saida/ElectraCad_Setup.exe
