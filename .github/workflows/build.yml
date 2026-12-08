@@ -58,7 +58,8 @@ jobs:
       - name: Gerar o programa
         shell: pwsh
         run: |
-          pip install -r requirements.txt
+          pip install -r requirements.txt pillow
+          python -c "from PIL import Image; Image.open('assets/icon_1024.png').convert('RGBA').save('assets/ElectraCad.ico', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
           $opts = @('--noconfirm','--windowed','--name','ElectraCad','--icon','assets/ElectraCad.ico','--add-data','assets;assets')
           if ((Test-Path bin/dwg2dxf.exe) -and (Test-Path bin/dxf2dwg.exe)) {
             $opts += @('--add-binary','bin/dwg2dxf.exe;bin','--add-binary','bin/dxf2dwg.exe;bin','--add-data','bin/LibreDWG-LICENSE.txt;bin')
