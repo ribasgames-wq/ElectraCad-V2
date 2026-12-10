@@ -17,7 +17,7 @@ jobs:
         run: |
           python - <<'PY'
           import zipfile, os, shutil
-          z = 'ElectraCad_projeto_GitHub.zip'
+          z = sorted(__import__('glob').glob('ElectraCad_projeto_GitHub*.zip'))[-1]
           if os.path.exists(z):
               zipfile.ZipFile(z).extractall('_zip')
               src = os.path.join('_zip', 'electracad')
@@ -65,7 +65,7 @@ jobs:
         run: |
           python - <<'PY'
           import zipfile, os, shutil
-          z = 'ElectraCad_projeto_GitHub.zip'
+          z = sorted(__import__('glob').glob('ElectraCad_projeto_GitHub*.zip'))[-1]
           if os.path.exists(z):
               zipfile.ZipFile(z).extractall('_zip')
               src = os.path.join('_zip', 'electracad')
