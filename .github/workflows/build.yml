@@ -12,6 +12,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - name: Aplicar projeto atualizado (zip)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, os, shutil
+          z = 'ElectraCad_projeto_GitHub.zip'
+          if os.path.exists(z):
+              zipfile.ZipFile(z).extractall('_zip')
+              src = os.path.join('_zip', 'electracad')
+              for n in os.listdir(src):
+                  if n == '.github':
+                      continue
+                  d = n
+                  if os.path.isdir(d):
+                      shutil.rmtree(d)
+                  elif os.path.exists(d):
+                      os.remove(d)
+                  shutil.move(os.path.join(src, n), d)
+              print('projeto atualizado a partir do zip')
+          PY
       - name: Compilar LibreDWG
         run: |
           git clone --depth 1 https://github.com/LibreDWG/libredwg.git
@@ -24,9 +44,9 @@ jobs:
       - name: Gerar o aplicativo e o DMG
         run: |
           iconutil -c icns assets/ElectraCad.iconset -o assets/ElectraCad.icns
-          pip install -r requirements.txt
+          pip install -r requirements.txt pillow
           pyinstaller --noconfirm --windowed --name ElectraCad --osx-bundle-identifier br.electracad.app \
-            --icon assets/ElectraCad.icns --add-data "assets:assets" --add-binary "bin/dwg2dxf:bin" --add-binary "bin/dxf2dwg:bin" \
+            --icon assets/ElectraCad.icns --add-data "assets:assets" --add-data "dados:dados" --add-binary "bin/dwg2dxf:bin" --add-binary "bin/dxf2dwg:bin" \
             --add-data "bin/LibreDWG-LICENSE.txt:bin" electracad.py
           mkdir dmg && cp -R dist/ElectraCad.app dmg/ && ln -s /Applications dmg/Applications
           hdiutil create -volname ElectraCad -srcfolder dmg -ov -format UDZO ElectraCad.dmg
@@ -40,6 +60,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - name: Aplicar projeto atualizado (zip)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, os, shutil
+          z = 'ElectraCad_projeto_GitHub.zip'
+          if os.path.exists(z):
+              zipfile.ZipFile(z).extractall('_zip')
+              src = os.path.join('_zip', 'electracad')
+              for n in os.listdir(src):
+                  if n == '.github':
+                      continue
+                  d = n
+                  if os.path.isdir(d):
+                      shutil.rmtree(d)
+                  elif os.path.exists(d):
+                      os.remove(d)
+                  shutil.move(os.path.join(src, n), d)
+              print('projeto atualizado a partir do zip')
+          PY
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
@@ -59,8 +99,8 @@ jobs:
         shell: pwsh
         run: |
           pip install -r requirements.txt pillow
-          python -c "from PIL import Image; Image.open('assets/icon_1024.png').convert('RGBA').save('assets/ElectraCad.ico', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
-          $opts = @('--noconfirm','--windowed','--name','ElectraCad','--icon','assets/ElectraCad.ico','--add-data','assets;assets')
+          if (-not (Test-Path assets/ElectraCad.ico)) { python -c "from PIL import Image; Image.open('assets/icon_1024.png').convert('RGBA').save('assets/ElectraCad.ico', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])" }
+          $opts = @('--noconfirm','--windowed','--name','ElectraCad','--icon','assets/ElectraCad.ico','--add-data','assets;assets','--add-data','dados;dados')
           if ((Test-Path bin/dwg2dxf.exe) -and (Test-Path bin/dxf2dwg.exe)) {
             $opts += @('--add-binary','bin/dwg2dxf.exe;bin','--add-binary','bin/dxf2dwg.exe;bin','--add-data','bin/LibreDWG-LICENSE.txt;bin')
           } else { Write-Host 'AVISO: sem conversor de DWG; so DXF funciona' }
